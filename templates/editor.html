@@ -1,0 +1,262 @@
+
+{% extends "base.html" %}
+{% block title %}{{ 'Редактирование' if item else 'Новая запись' }} — Меч без названия{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('index') }}">Архив</a>
+  <span>／</span>
+  {{ SECTIONS[section].title }}
+</div>
+
+<div class="editor-heading">
+  <div class="eyebrow">АДМИНИСТРАТИВНАЯ ПАНЕЛЬ</div>
+  <h1>{{ 'Редактирование записи' if item else 'Новая запись' }}</h1>
+  <p>{{ SECTIONS[section].title }} · Заполненные поля появятся в карточке характеристик.</p>
+</div>
+
+<form class="editor-form" method="post" enctype="multipart/form-data">
+
+  <!-- ОСНОВНАЯ ИНФОРМАЦИЯ -->
+  <div class="form-section">
+    <h2>Основная информация</h2>
+
+    <label>
+      Название
+      <input name="title" required maxlength="180"
+        value="{{ item.title if item else '' }}"
+        placeholder="Например, Эларион Серебряный">
+    </label>
+
+    <label>
+      Краткое описание
+      <textarea name="summary" rows="2"
+        placeholder="Короткий текст для карточки в каталоге…">{{ item.summary if item else '' }}</textarea>
+    </label>
+
+    <label>
+      Подробное описание
+      <textarea name="description" rows="9"
+        placeholder="История, внешность, заметки и любые подробности…">{{ item.description if item else '' }}</textarea>
+    </label>
+
+    <label>
+      Изображение
+      <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp,.gif">
+      <small>PNG, JPG, WEBP или GIF. До 12 МБ.
+        {% if item and item.image %}Сейчас загружено изображение; новое заменит его.{% endif %}
+      </small>
+    </label>
+  </div>
+
+  <!-- СТАНДАРТНЫЕ ХАРАКТЕРИСТИКИ -->
+  {% if labels %}
+  <div class="form-section">
+    <h2>Характеристики</h2>
+    <div class="field-grid">
+
+      {% for key, label in labels %}
+      <label>
+        {{ label }}
+
+        {% if key == 'status' %}
+          <select name="{{ key }}">
+            <option value="">Не указано</option>
+            {% for v in ['Жив','Мёртв','В коме','Временно отделился от группы'] %}
+              <option value="{{ v }}" {% if (fields|default({})).get(key, '') == v %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif key == 'condition' %}
+          <select name="{{ key }}">
+            <option value="">Не указано</option>
+            {% for v in ['Работает','Сломан'] %}
+              <option value="{{ v }}" {% if (fields|default({})).get(key, '') == v %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif key in ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] %}
+          <input type="number" name="{{ key }}" min="1" max="30" step="1"
+            value="{{ (fields|default({})).get(key, '') }}"
+            placeholder="Например, 16">
+
+        {% else %}
+          <input name="{{ key }}"
+            value="{{ (fields|default({})).get(key, '') }}"
+            placeholder="{{ label }}">
+        {% endif %}
+      </label>
+      {% endfor %}
+
+    </div>
+  </div>
+  {% endif %}
+
+  {% if section == 'characters' %}
+
+  <!-- СПАСБРОСКИ -->
+  <div class="form-section character-training">
+    <h2>Спасброски</h2>
+    <p class="form-hint">Отметь спасброски, которыми владеет персонаж.</p>
+
+    <div class="check-grid">
+      {% for key, label in character_saves %}
+      <label class="check-option">
+        <input type="checkbox" name="{{ key }}"
+          {% if (fields|default({})).get(key) %}checked{% endif %}>
+        <span>{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- НАВЫКИ -->
+  <div class="form-section character-training">
+    <h2>Владение навыками</h2>
+    <p class="form-hint">Бонусы навыков будут рассчитываться автоматически.</p>
+
+    <div class="check-grid skills-grid">
+      {% for key, label, ability in character_skills %}
+      <label class="check-option">
+        <input type="checkbox" name="skill_{{ key }}"
+          {% if (fields|default({})).get('skill_' ~ key) %}checked{% endif %}>
+        <span>
+          {{ label }}
+          <small>{{ {'strength':'СИЛ','dexterity':'ЛОВ','constitution':'ТЕЛ','intelligence':'ИНТ','wisdom':'МДР','charisma':'ХАР'}[ability] }}</small>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ОРУЖИЕ -->
+  <div class="form-section">
+    <h2>⚔️ Оружие</h2>
+    <div class="field-grid">
+
+      <label>
+        Название оружия
+        <input name="weapon_name"
+          value="{{ (fields|default({})).get('weapon_name', '') }}"
+          placeholder="Например, Длинный меч">
+      </label>
+
+      <label>
+        Бонус атаки
+        <input name="weapon_attack_bonus"
+          value="{{ (fields|default({})).get('weapon_attack_bonus', '') }}"
+          placeholder="Например, +5">
+      </label>
+
+      <label>
+        Урон
+        <input name="weapon_damage"
+          value="{{ (fields|default({})).get('weapon_damage', '') }}"
+          placeholder="Например, 1к8 + 3 рубящий">
+      </label>
+
+    </div>
+
+    <label>
+      Особенности оружия
+      <textarea name="weapon_notes" rows="3"
+        placeholder="Дальность, свойства, магические эффекты...">{{ (fields|default({})).get('weapon_notes', '') }}</textarea>
+    </label>
+  </div>
+
+  <!-- БРОНЯ И СНАРЯЖЕНИЕ -->
+  <div class="form-section">
+    <h2>🛡️ Броня и снаряжение</h2>
+
+    <div class="field-grid">
+      <label>
+        Броня
+        <input name="armor_name"
+          value="{{ (fields|default({})).get('armor_name', '') }}"
+          placeholder="Например, Кольчуга">
+      </label>
+
+      <label>
+        Щит
+        <select name="shield">
+          <option value="">Не указано</option>
+          <option value="Есть" {% if (fields|default({})).get('shield') == 'Есть' %}selected{% endif %}>Есть</option>
+          <option value="Нет" {% if (fields|default({})).get('shield') == 'Нет' %}selected{% endif %}>Нет</option>
+        </select>
+      </label>
+
+      <label>
+        Золото
+        <input type="number" min="0" name="gold"
+          value="{{ (fields|default({})).get('gold', '') }}"
+          placeholder="Количество золотых монет">
+      </label>
+
+      <label>
+        Переносимый вес
+        <input name="carried_weight"
+          value="{{ (fields|default({})).get('carried_weight', '') }}"
+          placeholder="Например, 35 кг">
+      </label>
+    </div>
+
+    <label>
+      Инвентарь
+      <textarea name="inventory" rows="7"
+        placeholder="Верёвка — 15 метров&#10;Факел — 5 шт.&#10;Зелье лечения — 2 шт.">{{ (fields|default({})).get('inventory', '') }}</textarea>
+      <small>Каждый предмет можно записывать с новой строки.</small>
+    </label>
+  </div>
+
+  <!-- МАГИЯ -->
+  <div class="form-section">
+    <h2>✨ Магия и заклинания</h2>
+
+    <label>
+      Основная характеристика заклинаний
+      <select name="spellcasting_ability">
+        <option value="">Не используется</option>
+        <option value="intelligence" {% if (fields|default({})).get('spellcasting_ability') == 'intelligence' %}selected{% endif %}>Интеллект</option>
+        <option value="wisdom" {% if (fields|default({})).get('spellcasting_ability') == 'wisdom' %}selected{% endif %}>Мудрость</option>
+        <option value="charisma" {% if (fields|default({})).get('spellcasting_ability') == 'charisma' %}selected{% endif %}>Харизма</option>
+      </select>
+      <small>Сложность спасброска и бонус атаки заклинанием рассчитаются автоматически.</small>
+    </label>
+
+    <h3>Ячейки заклинаний</h3>
+    <div class="field-grid">
+
+      {% for level in range(1, 10) %}
+      <label>
+        {{ level }} круг
+        <input type="number" min="0" max="99"
+          name="spell_slot_{{ level }}"
+          value="{{ (fields|default({})).get('spell_slot_' ~ level, '') }}"
+          placeholder="Количество">
+      </label>
+      {% endfor %}
+
+    </div>
+
+    <label>
+      Книга заклинаний
+      <textarea name="spells" rows="9"
+        placeholder="Огненный снаряд — заговор&#10;Магическая стрела — 1 круг&#10;Огненный шар — 3 круг">{{ (fields|default({})).get('spells', '') }}</textarea>
+      <small>Записывай заклинания, их круги и дополнительные заметки.</small>
+    </label>
+  </div>
+
+  {% endif %}
+
+  <!-- КНОПКИ -->
+  <div class="form-actions">
+    <a class="button button-outline"
+      href="{{ url_for('index', section=section) }}">Отмена</a>
+
+    <button class="button button-gold" type="submit">
+      Сохранить запись
+    </button>
+  </div>
+
+</form>
+{% endblock %}

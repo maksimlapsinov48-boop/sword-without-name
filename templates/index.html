@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy"><div class="eyebrow">ЕДИНЫЙ АРХИВ · ХРОНИКИ КАМПАНИИ</div>
+    <h1>Каждая легенда<br><em>начинается с истории.</em></h1>
+    <p>Персонажи, существа, места и реликвии — всё, что хранит память этого мира.</p>
+  </div>
+  <div class="hero-sigil">⚔</div>
+</section>
+<section class="section-grid">
+  {% for key, data in SECTIONS.items() %}
+  <a class="section-tile {% if selected == key %}active{% endif %}" href="{{ url_for('index', section=key) }}">
+    <span class="tile-icon">{{ data.icon }}</span><span class="tile-name">{{ data.title }}</span>
+    <span class="tile-count">{{ counts[key] }} записей</span><span class="tile-arrow">↗</span>
+  </a>
+  {% endfor %}
+</section>
+<div class="archive-head">
+  <div><div class="eyebrow">КАТАЛОГ</div><h2>{% if selected %}{{ SECTIONS[selected].title }}{% else %}Все записи{% endif %}</h2></div>
+  {% if is_admin %}<div class="add-wrap"><button class="button button-gold" type="button" data-menu-toggle>＋ Добавить запись</button><div class="add-menu" data-menu>{% for key, data in SECTIONS.items() %}<a href="{{ url_for('new_article', section=key) }}">{{ data.title }}</a>{% endfor %}</div></div>{% endif %}
+</div>
+<form class="searchbar" method="get"><input type="hidden" name="section" value="{{ selected }}"><input name="q" value="{{ q }}" placeholder="Найти запись по названию или описанию…"><button class="button button-outline">Искать</button>{% if q or selected %}<a class="clear-link" href="{{ url_for('index') }}">Сбросить</a>{% endif %}</form>
+{% if articles %}
+<div class="article-grid">
+  {% for item in articles %}
+  <a class="article-card" href="{{ url_for('article', article_id=item.id) }}">
+    {% if item.image %}<div class="card-image"><img src="{{ url_for('uploaded_file', filename=item.image) }}" alt="">{% else %}<div class="card-image placeholder"><span>{{ SECTIONS[item.section].icon }}</span>{% endif %}<span class="card-category">{{ SECTIONS[item.section].title }}</span></div>
+    <div class="card-body"><h3>{{ item.title }}</h3><p>{{ item.summary or (item.description[:125] ~ ('…' if item.description|length > 125 else '')) or 'Описание пока не добавлено.' }}</p><span class="read-more">ОТКРЫТЬ ЗАПИСЬ ↗</span></div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}<div class="empty-state"><div>✧</div><h3>Здесь пока тихо</h3><p>В этом разделе ещё нет записей. Архив ждёт первых историй.</p>{% if is_admin %}<span>Добавь первую запись через кнопку выше.</span>{% endif %}</div>{% endif %}
+{% endblock %}

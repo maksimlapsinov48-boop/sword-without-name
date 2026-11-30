@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Вход администратора — Меч без названия{% endblock %}
+{% block content %}
+<div class="login-wrap"><div class="eyebrow">ДОСТУП ХРАНИТЕЛЯ</div><div class="login-sigil">⚿</div><h1>Вход администратора</h1><p>Редактирование архива доступно только хранителю.</p>
+<form method="post" class="editor-form login-form"><label>Логин<input name="username" required autocomplete="username" placeholder="Логин администратора"></label><label>Пароль<input type="password" name="password" required autocomplete="current-password" placeholder="Пароль"></label><button class="button button-gold" type="submit">Войти в архив</button></form>
+</div>
+{% endblock %}

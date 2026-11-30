@@ -1,0 +1,261 @@
+
+{% extends "base.html" %}
+{% block title %}{{ item.title }} — Меч без названия{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('index') }}">Архив</a>
+  <span>／</span>
+  {{ SECTIONS[item.section].title }}
+</div>
+
+<article class="article-detail">
+
+  <div class="detail-top">
+    <div>
+      <div class="eyebrow">{{ SECTIONS[item.section].title|upper }}</div>
+      <h1>{{ item.title }}</h1>
+      {% if item.summary %}
+        <p class="lead">{{ item.summary }}</p>
+      {% endif %}
+    </div>
+
+    {% if is_admin %}
+      <a class="button button-gold"
+         href="{{ url_for('edit_article', article_id=item.id) }}">
+        ✎ Редактировать
+      </a>
+    {% endif %}
+  </div>
+
+  {% if item.image %}
+    <div class="detail-image">
+      <img src="{{ url_for('uploaded_file', filename=item.image) }}" alt="{{ item.title }}">
+    </div>
+  {% endif %}
+
+  {% if item.fields %}
+  <div class="stats-panel">
+    <div class="eyebrow">ХАРАКТЕРИСТИКИ</div>
+    <div class="stats-grid">
+      {% for key, label in labels.items() %}
+        {% if item.fields.get(key) %}
+        <div class="stat">
+          <span>{{ label }}</span>
+          <strong>{{ item.fields.get(key) }}</strong>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if character %}
+  <section class="character-sheet">
+
+    <!-- ХАРАКТЕРИСТИКИ -->
+    <div class="stats-panel">
+      <div class="eyebrow">ХАРАКТЕРИСТИКИ И МОДИФИКАТОРЫ</div>
+
+      <div class="ability-grid">
+        {% for key, ability in character.abilities.items() %}
+        <div class="ability-card">
+          <span>{{ labels.get(key) }}</span>
+          <strong>{{ ability.score }}</strong>
+          <em>{{ '%+d'|format(ability.modifier) }}</em>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="proficiency-line">
+        <span>Бонус мастерства</span>
+        <strong>+{{ character.proficiency }}</strong>
+        <small>по уровню персонажа</small>
+      </div>
+    </div>
+
+    <!-- СПАСБРОСКИ -->
+    <div class="stats-panel">
+      <div class="eyebrow">СПАСБРОСКИ</div>
+
+      <div class="calculated-list">
+        {% for save in character.saves %}
+        <div class="calculated-row">
+          <span class="training-dot {% if save.trained %}trained{% endif %}"></span>
+          <span>{{ save.label }}</span>
+          <strong>{{ '%+d'|format(save.bonus) }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- НАВЫКИ -->
+    <div class="stats-panel">
+      <div class="eyebrow">НАВЫКИ</div>
+
+      <div class="calculated-list skill-results">
+        {% for skill in character.skills %}
+        <div class="calculated-row">
+          <span class="training-dot {% if skill.trained %}trained{% endif %}"></span>
+          <span>{{ skill.label }}</span>
+          <strong>{{ '%+d'|format(skill.bonus) }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+
+      <p class="form-hint">
+        Золотая отметка означает владение навыком или спасброском.
+      </p>
+    </div>
+
+    <!-- ОРУЖИЕ -->
+    {% if item.fields.get('weapon_name') or item.fields.get('weapon_damage') %}
+    <div class="stats-panel">
+      <div class="eyebrow">⚔️ ОРУЖИЕ</div>
+
+      <div class="stats-grid">
+        {% if item.fields.get('weapon_name') %}
+        <div class="stat">
+          <span>Название</span>
+          <strong>{{ item.fields.get('weapon_name') }}</strong>
+        </div>
+        {% endif %}
+
+        {% if item.fields.get('weapon_attack_bonus') %}
+        <div class="stat">
+          <span>Бонус атаки</span>
+          <strong>{{ item.fields.get('weapon_attack_bonus') }}</strong>
+        </div>
+        {% endif %}
+
+        {% if item.fields.get('weapon_damage') %}
+        <div class="stat">
+          <span>Урон</span>
+          <strong>{{ item.fields.get('weapon_damage') }}</strong>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if item.fields.get('weapon_notes') %}
+      <p class="form-hint">{{ item.fields.get('weapon_notes') }}</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- БРОНЯ И СНАРЯЖЕНИЕ -->
+    {% if item.fields.get('armor_name') or item.fields.get('shield') or item.fields.get('gold') or item.fields.get('carried_weight') %}
+    <div class="stats-panel">
+      <div class="eyebrow">🛡️ БРОНЯ И СНАРЯЖЕНИЕ</div>
+
+      <div class="stats-grid">
+        {% if item.fields.get('armor_name') %}
+        <div class="stat">
+          <span>Броня</span>
+          <strong>{{ item.fields.get('armor_name') }}</strong>
+        </div>
+        {% endif %}
+
+        {% if item.fields.get('shield') %}
+        <div class="stat">
+          <span>Щит</span>
+          <strong>{{ item.fields.get('shield') }}</strong>
+        </div>
+        {% endif %}
+
+        {% if item.fields.get('gold') %}
+        <div class="stat">
+          <span>Золото</span>
+          <strong>{{ item.fields.get('gold') }}</strong>
+        </div>
+        {% endif %}
+
+        {% if item.fields.get('carried_weight') %}
+        <div class="stat">
+          <span>Переносимый вес</span>
+          <strong>{{ item.fields.get('carried_weight') }}</strong>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ИНВЕНТАРЬ -->
+    {% if item.fields.get('inventory') %}
+    <div class="stats-panel">
+      <div class="eyebrow">🎒 ИНВЕНТАРЬ</div>
+      <div class="prose">{{ item.fields.get('inventory') }}</div>
+    </div>
+    {% endif %}
+
+    <!-- МАГИЯ -->
+    {% if item.fields.get('spells') or spell_slots or spell_save_dc is not none %}
+    <div class="stats-panel">
+      <div class="eyebrow">✨ МАГИЯ</div>
+
+      {% if spellcasting_label %}
+      <div class="stats-grid">
+        <div class="stat">
+          <span>Характеристика магии</span>
+          <strong>{{ spellcasting_label }}</strong>
+        </div>
+
+        <div class="stat">
+          <span>Сложность спасброска</span>
+          <strong>{{ spell_save_dc }}</strong>
+        </div>
+
+        <div class="stat">
+          <span>Бонус атаки заклинанием</span>
+          <strong>{{ '%+d'|format(spell_attack_bonus) }}</strong>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if spell_slots %}
+      <h3>Ячейки заклинаний</h3>
+      <div class="stats-grid">
+        {% for slot in spell_slots %}
+        <div class="stat">
+          <span>{{ slot.level }} круг</span>
+          <strong>{{ slot.count }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if item.fields.get('spells') %}
+      <h3>Книга заклинаний</h3>
+      <div class="prose">{{ item.fields.get('spells') }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </section>
+  {% endif %}
+
+  <!-- ОПИСАНИЕ -->
+  <section class="description">
+    <div class="eyebrow">ЗАПИСЬ В АРХИВЕ</div>
+    <div class="prose">
+      {{ item.description or 'Подробное описание пока не добавлено.' }}
+    </div>
+  </section>
+
+  <!-- ПОДВАЛ -->
+  <div class="detail-footer">
+    <span>
+      Последнее обновление:
+      {{ item.updated_at[:16] if item.updated_at else '—' }}
+    </span>
+
+    {% if is_admin %}
+    <form method="post"
+          action="{{ url_for('delete_article', article_id=item.id) }}"
+          data-confirm="Удалить эту статью без возможности восстановления?">
+      <button class="delete-link">Удалить статью</button>
+    </form>
+    {% endif %}
+  </div>
+
+</article>
+{% endblock %}
